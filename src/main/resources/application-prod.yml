@@ -1,0 +1,5 @@
+# Structured JSON logs (ECS format). MDC keys such as correlationId are emitted automatically.
+logging:
+  structured:
+    format:
+      console: ecs
