@@ -1,0 +1,57 @@
+# Full local stack:  docker compose up --build
+# API http://localhost:8080 | Swagger /swagger-ui.html | Prometheus :9090 | Grafana :3000 (admin/admin)
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: eventflow
+      POSTGRES_USER: eventflow
+      POSTGRES_PASSWORD: eventflow
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventflow"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  localstack:
+    image: localstack/localstack:3.8
+    environment:
+      SERVICES: sqs
+    ports: ["4566:4566"]
+
+  app:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+      localstack: { condition: service_started }
+    environment:
+      SPRING_PROFILES_ACTIVE: prod            # JSON logs
+      DB_URL: jdbc:postgresql://postgres:5432/eventflow
+      REDIS_HOST: redis
+      SQS_ENDPOINT: http://localstack:4566
+      SQS_AUTO_CREATE: "true"
+      AWS_REGION: eu-west-2
+      TRACING_SAMPLE_RATE: "0"                # no collector in compose; set OTLP_ENDPOINT to enable
+    ports: ["8080:8080"]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
