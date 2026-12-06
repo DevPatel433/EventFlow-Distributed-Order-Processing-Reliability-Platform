@@ -95,5 +95,3 @@ cd infra/terraform && terraform init && terraform apply -var image=<account>.dkr
   **not compiled or run by the author of this scaffold**. First step on your machine: `mvn verify`. Expect to fix a
   few small compile or config issues; that debugging is part of owning the project.
 - `infra/terraform` has not been `terraform validate`d or applied. CI runs validate for you.
-- `docs/BENCHMARKS.md` is a template. Run k6 yourself and record real numbers; don't claim any you didn't measure.
-- Known limitations are listed honestly in `docs/ARCHITECTURE.md`. Knowing them is a strength in interviews.
